@@ -46,18 +46,20 @@ pip install redis[hiredis]
 The default storage is saved in `queue.db` and automatically creates the `_persistqueue` table.
 
 ```python
+import time
+
 from task_queue_checker.storage import PersistQueueSQLite
 from task_queue_checker.types import Task
 from task_queue_checker import TaskQueueChecker
 
 storage = PersistQueueSQLite(database_url="queue.db", tablename="_persistqueue")
 storage.add({"name": "Raul", "action": "send_email"})
-storage.add("Exportar informe")
+storage.add("Generate report")
 
 def consumer(task: Task):
     print(task.id, task.data)
 
-    if task.data == "Exportar informe":
+    if task.data == "Generate report":
         task.done()
     else:
         task.cancel()
@@ -70,11 +72,14 @@ monitor = TaskQueueChecker(
 )
 monitor.start()
 
-# Stop the monitor before ending the process:
-monitor.stop()
+try:
+    while True:
+        time.sleep(1)
+except KeyboardInterrupt:
+    monitor.stop()
 ```
 
-The monitor processes one task per interval and leaves the first task pending until the consumer calls `done()`, `cancel()`, or `put_last()`.
+`TaskQueueChecker` runs as a background thread. It checks the storage every `sleep_interval` seconds and leaves the current task pending until the consumer calls `done()`, `cancel()`, or `put_last()`. Calling `stop()` signals the thread to exit after its current wait.
 
 ## Available Storage Backends
 
@@ -148,6 +153,36 @@ def consumer(task):
 ```
 
 The `done()` and `cancel()` methods remove the current task in all implemented storage backends.
+
+| API | Description |
+| --- | --- |
+| `storage.add(data)` | Adds a serializable Python value to the queue. |
+| `storage.get()` | Returns the next `Task`, or `None` when the queue is empty. |
+| `storage.get(True)` | Returns all queued tasks as a list. |
+| `storage.len()` | Returns the number of queued tasks. |
+| `len(storage)` | Uses the storage backend's length implementation. |
+| `task.done()` | Removes the task after successful processing. |
+| `task.cancel()` | Removes the task after cancellation or rejection. |
+| `task.put_last()` | Moves the task to the end of the queue. |
+
+## Development
+
+Create a virtual environment and install the project dependencies:
+
+```console
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip install -e .
+```
+
+Build the package locally with the build backend:
+
+```console
+python -m pip install build
+python -m build
+```
 
 ## Running Tests
 
