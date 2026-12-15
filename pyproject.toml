@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 [project]
 name = "task-queue-checker"
-version = "0.0.5"
+version = "1.0.0"
 authors = [{ name = "Raúl Cobiellas", email = "raulodev@gmail.com" }]
 description = "Tool designed to simplify the management and monitoring of task queues in Python environments"
 readme = "README.md"
